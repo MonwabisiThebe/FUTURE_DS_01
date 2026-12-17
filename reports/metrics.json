@@ -1,0 +1,29 @@
+{
+  "backtest_origins": [
+    "2016-01-01",
+    "2017-11-01"
+  ],
+  "category_level_wape": {
+    "Blend (boosting + seasonal naive)": 0.2887,
+    "Gradient boosting": 0.3099,
+    "Seasonal naive": 0.3133,
+    "Seasonal naive + growth": 0.3357,
+    "Ridge regression": 0.3427
+  },
+  "company_level_wape": {
+    "Gradient boosting": 0.2173,
+    "Blend (boosting + seasonal naive)": 0.2306,
+    "Seasonal naive + growth": 0.2353,
+    "Seasonal naive": 0.2508,
+    "Ridge regression": 0.2687
+  },
+  "discount_cap_20pct": {
+    "lines affected %": 13.94,
+    "orders affected": 1020.0,
+    "baseline profit": 286397.02,
+    "profit, same volume": 505588.02,
+    "profit, all affected orders lost": 397674.13,
+    "change, same volume": 219190.99,
+    "change, all affected orders lost": 111277.11
+  }
+}

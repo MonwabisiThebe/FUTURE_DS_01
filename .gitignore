@@ -1,3 +1,6 @@
 .ipynb_checkpoints/
 __pycache__/
+.pytest_cache/
 .DS_Store
+# trained models are rebuilt by scripts/run_pipeline.py
+models/*.joblib

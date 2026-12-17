@@ -1,79 +1,94 @@
-# Business Sales Performance Analysis
+# Retail Revenue Forecasting & Discount Policy
 
-Analysis of four years of retail transactions (Sample Superstore, 2014–2017) to find what drives **revenue and profit**, and what the business should change.
+An end-to-end data science project on four years of retail transactions (Sample Superstore, 2014–2017, 9,994 order lines). It answers two business questions:
 
-**Headline finding:** revenue grew 51% from 2014 to 2017, but heavy discounting wipes out profit. Order lines discounted above 20% are 14% of the data and lose about $135k combined, almost half of total profit ($286k).
+1. **How much revenue will each category bring in over the next three months?** Answered with direct multi-horizon forecasting, validated in a leakage-free rolling backtest.
+2. **What is discounting costing the business, and what should the discount policy be?** Answered by recomputing profit under alternative discount caps, with best- and worst-case bounds.
 
-![Average profit by discount level](figures/discount_profit.png)
+> Started as a sales performance analysis during my Future Interns Data Science & Analytics internship (April–May 2026) and extended afterwards into forecasting, policy simulation and a tested Python package.
 
-## Key findings
+## Results at a glance
 
-| Area | Finding |
+| Question | Result |
 | --- | --- |
-| Overall | $2.30M revenue, $286k profit, 12.5% margin |
-| Growth | Revenue up from $484k (2014) to $733k (2017), +51% |
-| Seasonality | September, November and December bring in about 43% of yearly revenue |
-| Products | Revenue is spread widely: the top 10 of 1,850 products make up only 10.6% |
-| Categories | Technology leads revenue ($836k, 17.4% margin); Furniture earns almost as much revenue ($742k) at only a 2.5% margin |
-| Sub-categories | Tables (−$17.7k), Bookcases (−$3.5k) and Supplies (−$1.2k) lose money overall |
-| Regions | West leads revenue and margin (14.9%); Central has the lowest margin (7.9%) and the highest average discount (24%) |
-| Discounts | Order lines with no discount earn $67 on average; every band above 20% loses money on average |
+| Category revenue forecast (1–3 months ahead) | Blend of gradient boosting and seasonal naive: **28.9% WAPE**, against 31.3% for the seasonal-naive baseline |
+| Company revenue forecast | Gradient boosting: **21.7% WAPE**, against 25.1% for the baseline |
+| Why order lines lose money | A line loses money **exactly when its discount exceeds its list margin**; this holds for 100% of the 1,871 loss-making lines |
+| Value of a 20% discount cap | **+\$111k to +\$219k** profit over 2014–2017 (on a \$286k base), positive **even if every affected order is lost** |
+| Worst sub-categories | Tables (64% of lines sold at a loss), Bookcases (48%), Binders (40%), Machines (38%) |
 
-## Recommendations
+![Discount cap impact](reports/figures/discount_cap_impact.png)
 
-1. **Cap discounts at 20%**, the single biggest profit lever.
-2. **Fix Furniture pricing**, starting with Tables and Bookcases.
-3. **Review the Central region's discount policy.**
-4. **Plan stock and marketing for the September–December peak.**
-5. **Grow high-margin lines** such as Copiers, Accessories, Paper and Labels without heavy discounts.
+## 1. Revenue forecasting
 
-## Charts
+- **Target:** monthly revenue per category (Furniture, Office Supplies, Technology), forecast 1, 2 and 3 months ahead.
+- **Features**, all built only from data available at the forecast date: revenue in the same month last year, 3- and 12-month trailing averages, trailing year-on-year growth, calendar month (cyclical encoding), horizon and category.
+- **Validation:** rolling-origin backtest over 23 forecast dates (January 2016 to November 2017). At each date the models are retrained on the past only. A unit test rebuilds the features from truncated data to prove there is no look-ahead leakage.
+- **Models:** seasonal naive, seasonal naive with growth, ridge regression, gradient boosting (scikit-learn `HistGradientBoostingRegressor`), and a blend of gradient boosting with seasonal naive.
 
-| Revenue trend | Seasonality |
-| --- | --- |
-| ![Monthly revenue](figures/monthly_sales.png) | ![Seasonality](figures/seasonality.png) |
-| **Category revenue and margin** | **Profit by sub-category** |
-| ![Category](figures/category_sales.png) | ![Sub-category profit](figures/subcategory_profit.png) |
-| **Region revenue and margin** | **Top 10 products** |
-| ![Region](figures/region_sales.png) | ![Top products](figures/top_products.png) |
+| Model | WAPE per category | WAPE company total |
+| --- | --- | --- |
+| Blend (boosting + seasonal naive) | **28.9%** | 23.1% |
+| Gradient boosting | 31.0% | **21.7%** |
+| Seasonal naive (baseline) | 31.3% | 25.1% |
+| Seasonal naive + growth | 33.6% | 23.5% |
+| Ridge regression | 34.3% | 26.9% |
 
-## Method
+The seasonal-naive baseline is hard to beat on its own with only 48 months of data. Combining it with gradient boosting gives the best category forecasts, and gradient boosting is best for company totals. The notebook includes a January–March 2018 forecast.
 
-1. **Data cleaning:** checked for missing values and duplicates (none found) and converted order and ship dates to datetime. Loss-making rows are real losses and were kept.
-2. **Analysis:** yearly growth and margin, monthly trend and seasonality, product concentration, category and sub-category revenue vs profit, regional margin and discount levels, and average profit by discount band.
-3. **Recommendations** follow directly from the findings above.
+![Backtest WAPE](reports/figures/forecast_backtest_wape.png)
+
+## 2. Discount policy
+
+Sales are recorded after discount, so list price, cost and list margin can be recovered for every order line. This allows profit to be recomputed exactly under any discount cap, holding quantity and cost fixed.
+
+- **Discount guardrails:** a break-even discount (median list margin) and a recommended cap for each of the 17 sub-categories. See `reports/discount_guardrails.csv`.
+- **A 20% flat cap affects 13.9% of order lines (1,020 orders):**
+  - Same volume: profit goes from \$286k to **\$506k**.
+  - Worst case, where every affected order is lost entirely: profit still rises to **\$398k**, because those orders currently lose \$111k combined.
+- **Recommendation:** introduce the cap with manager approval for exceptions, and pilot it in the Central region (highest discounts, lowest margin) before rolling it out.
+
+![Break-even vs actual discount](reports/figures/discount_guardrails.png)
 
 ## Repository structure
 
 ```
 FUTURE_DS_01/
-├── TASK1.ipynb                    # full analysis (runs top to bottom)
-├── data/Sample - Superstore.csv   # dataset (9,994 order lines)
-├── figures/                       # charts saved by the notebook
-├── requirements.txt
-└── README.md
+├── data/Sample - Superstore.csv
+├── src/superstore/
+│   ├── data.py            # loading, cleaning, monthly series
+│   ├── forecasting.py     # leakage-free features, models, rolling backtest, WAPE
+│   └── pricing.py         # list margin, discount caps, volume bounds, guardrails
+├── notebooks/
+│   ├── 01_sales_performance.ipynb   # descriptive analysis (internship work, revised)
+│   ├── 02_revenue_forecasting.ipynb
+│   └── 03_discount_policy.ipynb
+├── scripts/run_pipeline.py          # one command: backtest, final forecast, policy outputs
+├── tests/test_project.py            # data, leakage, metric and pricing tests
+├── reports/                         # metrics.json, forecasts, guardrails, figures
+└── requirements.txt
 ```
 
 ## How to run
 
 ```bash
 pip install -r requirements.txt
-jupyter notebook TASK1.ipynb
+python -m pytest tests            # 9 tests
+python scripts/run_pipeline.py    # writes reports/ and models/
+jupyter notebook notebooks/       # run the notebooks in order
 ```
-
-Run all cells from the repository folder; charts are saved to `figures/`.
 
 ## Limitations
 
-- Sample Superstore is a public training dataset, so the findings show the method rather than describing a real company.
-- Costs behind the recorded profit are not available.
-- The analysis is descriptive: it shows associations, such as between discounts and losses, not proven causes.
+- Four years of monthly data is a short history, and promotions, prices and stock levels are not in the dataset.
+- The discount simulation does not model how demand responds to price; the best- and worst-case scenarios bound that uncertainty instead.
+- Sample Superstore is a public training dataset, so the results show the method rather than describing a real company.
 
 ## Tools
 
-Python, Pandas, Matplotlib, Seaborn, Jupyter Notebook
+Python · Pandas · NumPy · scikit-learn · Matplotlib · Seaborn · pytest · Jupyter
 
 ## Author
 
-**Monwabisi Thebe** · Data Science & Analytics Intern, Future Interns (April–May 2026)
+**Monwabisi Thebe** · BSc Computer Science & Mathematics, University of Fort Hare
 [GitHub](https://github.com/MonwabisiThebe) · [LinkedIn](https://www.linkedin.com/in/monwabisi-thebe)
