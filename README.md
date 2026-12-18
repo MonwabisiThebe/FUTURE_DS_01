@@ -19,6 +19,18 @@ An end-to-end data science project on four years of retail transactions (Sample 
 
 ![Discount cap impact](reports/figures/discount_cap_impact.png)
 
+## Interactive dashboard
+
+`streamlit_app.py` turns the project into a tool with three pages:
+
+- **Sales overview:** revenue, profit, margin and loss share, filterable by year, region and category.
+- **Revenue forecast:** backtest accuracy per model, forecast vs actual for each category and horizon, and the January–March 2018 forecast.
+- **Discount simulator:** choose a discount cap and an assumed share of lost orders, and see the profit impact live, together with the per-sub-category guardrails. The worst-case curve peaks at a 20% cap: below that, the cap starts cutting into profitable orders.
+
+```bash
+streamlit run streamlit_app.py
+```
+
 ## 1. Revenue forecasting
 
 - **Target:** monthly revenue per category (Furniture, Office Supplies, Technology), forecast 1, 2 and 3 months ahead.
@@ -63,18 +75,21 @@ FUTURE_DS_01/
 │   ├── 01_sales_performance.ipynb   # descriptive analysis (internship work, revised)
 │   ├── 02_revenue_forecasting.ipynb
 │   └── 03_discount_policy.ipynb
+├── streamlit_app.py                 # interactive dashboard
 ├── scripts/run_pipeline.py          # one command: backtest, final forecast, policy outputs
-├── tests/test_project.py            # data, leakage, metric and pricing tests
+├── tests/                           # data, leakage, metric, pricing and dashboard tests
 ├── reports/                         # metrics.json, forecasts, guardrails, figures
-└── requirements.txt
+├── requirements.txt                 # runtime (also used by Streamlit Community Cloud)
+└── requirements-dev.txt             # + pytest, jupyter
 ```
 
 ## How to run
 
 ```bash
-pip install -r requirements.txt
-python -m pytest tests            # 9 tests
+pip install -r requirements-dev.txt
+python -m pytest tests            # 12 tests (3 dashboard tests need Streamlit)
 python scripts/run_pipeline.py    # writes reports/ and models/
+streamlit run streamlit_app.py    # dashboard
 jupyter notebook notebooks/       # run the notebooks in order
 ```
 
@@ -86,7 +101,7 @@ jupyter notebook notebooks/       # run the notebooks in order
 
 ## Tools
 
-Python · Pandas · NumPy · scikit-learn · Matplotlib · Seaborn · pytest · Jupyter
+Python · Pandas · NumPy · scikit-learn · Matplotlib · Seaborn · Streamlit · pytest · Jupyter
 
 ## Author
 
