@@ -111,7 +111,8 @@ if page == "Sales overview":
                       AvgDiscount=("Discount", "mean")))
     summary["Margin %"] = (summary["Profit"] / summary["Revenue"] * 100).round(1)
     summary["Avg discount %"] = (summary.pop("AvgDiscount") * 100).round(1)
-    st.dataframe(summary.round(0))
+    st.dataframe(summary.style.format({"Revenue": "${:,.0f}", "Profit": "${:,.0f}",
+                                       "Margin %": "{:.1f}", "Avg discount %": "{:.1f}"}))
 
 
 # ---------- page 2: revenue forecast ----------------------------------------------
@@ -155,7 +156,7 @@ elif page == "Revenue forecast":
         table = forecast.pivot(index="target_month", columns="category", values="blend")
         table["Total"] = table.sum(axis=1)
         table.index = table.index.strftime("%b %Y")
-        st.dataframe(table.round(0))
+        st.dataframe(table.style.format("${:,.0f}"))
         st.caption("Backtest error is about 20–30%, so plan with a range around these numbers.")
     else:
         st.info("Run `python scripts/run_pipeline.py` to generate the 2018 forecast.")
@@ -191,7 +192,7 @@ else:
 
     left, right = st.columns(2)
     with left:
-        st.subheader("Profit vs share of affected orders lost")
+        st.subheader("Profit vs orders lost")
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.plot(curve["share of affected orders lost"] * 100, curve["profit"], color=BLUE, linewidth=2.5)
         ax.axhline(base, color=RED, linestyle="--", label="Current profit")
@@ -203,7 +204,7 @@ else:
         fig.tight_layout()
         st.pyplot(fig)
     with right:
-        st.subheader("Profit change by cap level (same volume vs worst case)")
+        st.subheader("Profit change by cap level")
         levels = list(range(5, 85, 5))
         rows = [cap_impact(orders, c / 100) for c in levels]
         fig, ax = plt.subplots(figsize=(7, 4))
@@ -226,4 +227,7 @@ else:
 
     st.subheader("Discount guardrails per sub-category")
     st.caption("Break-even discount = median list margin. Recommended cap = break-even minus 5 points.")
-    st.dataframe(discount_guardrails(orders).round(1))
+    st.dataframe(discount_guardrails(orders).style.format(
+        {"Profit": "${:,.0f}", "Order lines": "{:,}", "Break-even discount %": "{:.1f}",
+         "Average discount given %": "{:.1f}", "Lines sold at a loss %": "{:.1f}",
+         "Recommended cap %": "{:.0f}"}))
